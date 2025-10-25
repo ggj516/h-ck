@@ -1,0 +1,222 @@
+<!doctype html>
+
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Lottery Game - Demo</title>
+  <style>
+    :root{--bg:#88b8f2;--card:#cfeaff;--accent:#0f74a8;--btn:#0786b6}
+    *{box-sizing:border-box;font-family:Inter,system-ui,Arial}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#c6e0ff);min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:24px}
+    .app{width:420px;max-width:96%;}
+    h1{margin:8px 0 18px;text-align:center;color:#08314a}
+    .list{display:flex;flex-direction:column;gap:12px}
+    .game{background:#f0dff3;border-radius:12px;padding:14px 12px;display:flex;align-items:center;gap:12px;cursor:pointer}
+    .game img{width:44px;height:44px;border-radius:8px;object-fit:cover}
+    .game span{flex:1;color:#7a0fa8;font-weight:700}.screen{background:var(--card);border-radius:12px;padding:14px;margin-top:18px}
+.top{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.timer{background:rgba(255,255,255,0.6);padding:10px 14px;border-radius:10px;font-weight:700}
+
+.digits{display:flex;gap:10px;justify-content:center;margin:14px 0}
+.slot{width:46px;height:46px;border-radius:50%;background:#2ecc71;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+.slot.black{background:#000}
+
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:12px;background:transparent}
+.num{background:#fff;border-radius:50%;width:64px;height:64px;display:flex;align-items:center;justify-content:center;font-weight:800;cursor:pointer;box-shadow:0 4px 8px rgba(0,0,0,0.08)}
+
+.controls{display:flex;gap:14px;justify-content:space-between;margin-top:12px}
+.btn{flex:1;padding:14px;border-radius:10px;text-align:center;cursor:pointer;font-weight:700}
+.btn.primary{background:var(--btn);color:#fff}
+.btn.ghost{background:#0ea5bf3b}
+
+.result{margin-top:12px;padding:12px;border-radius:10px;background:#e4fff7;text-align:center;font-weight:800}
+
+/* second screen hidden by default */
+.hidden{display:none}
+
+footer{margin-top:18px;text-align:center;color:#04314a;font-size:13px}
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Lottery Game Demo</h1><!-- SCREEN 1: Game selection -->
+<div id="screen-select" class="screen">
+  <div style="margin-bottom:8px;font-weight:700">Select Game</div>
+  <div class="list">
+    <!-- sample games -->
+    <div class="game" data-game="Tiranga">
+      <img src="https://via.placeholder.com/44/2b6ea3/ffffff?text=T" alt="T" />
+      <span>TIRANGA GAME</span>
+    </div>
+    <div class="game" data-game="91 Club">
+      <img src="https://via.placeholder.com/44/df4b4b/fff?text=9" alt="9" />
+      <span>91 CLUB GAME</span>
+    </div>
+    <div class="game" data-game="82 Lottery">
+      <img src="https://via.placeholder.com/44/3b9a3b/fff?text=8" alt="8" />
+      <span>82 LOTTERY GAME</span>
+    </div>
+    <div class="game" data-game="OK Win">
+      <img src="https://via.placeholder.com/44/f08c36/fff?text=O" alt="O" />
+      <span>OK WIN</span>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 2: Number input & timer -->
+<div id="screen-game" class="screen hidden">
+  <div class="top">
+    <div style="font-weight:800" id="game-title">GAME</div>
+    <div class="timer" id="timer">01:00</div>
+  </div>
+
+  <!-- slots (no period/ID shown) -->
+  <div class="digits" id="slots">
+    <div class="slot" data-index="0">&nbsp;</div>
+    <div class="slot" data-index="1">&nbsp;</div>
+    <div class="slot" data-index="2">&nbsp;</div>
+    <div class="slot" data-index="3">&nbsp;</div>
+    <div class="slot black" data-index="4">&nbsp;</div>
+  </div>
+
+  <!-- keypad -->
+  <div class="pad" id="pad">
+    <div class="num">0</div>
+    <div class="num">1</div>
+    <div class="num">2</div>
+    <div class="num">3</div>
+    <div class="num">4</div>
+    <div class="num">5</div>
+    <div class="num">6</div>
+    <div class="num">7</div>
+    <div class="num">8</div>
+    <div class="num">9</div>
+  </div>
+
+  <div class="controls">
+    <div class="btn ghost" id="clear">CLEAR ALL</div>
+    <div class="btn primary" id="get-result">GET RESULT</div>
+  </div>
+
+  <div id="result-box" class="result hidden"></div>
+</div>
+
+<footer>Designed demo — Numbers randomize to BIG/SMALL on result</footer>
+
+  </div>  <script>
+    // Elements
+    const screenSelect = document.getElementById('screen-select');
+    const screenGame = document.getElementById('screen-game');
+    const gameTitle = document.getElementById('game-title');
+    const timerEl = document.getElementById('timer');
+    const slots = Array.from(document.querySelectorAll('.slot'));
+    const pad = document.getElementById('pad');
+    const clearBtn = document.getElementById('clear');
+    const getBtn = document.getElementById('get-result');
+    const resultBox = document.getElementById('result-box');
+    let selectedGame = null;
+    let values = [ '', '', '', '', '' ]; // 5 slots (last is black)
+    let timer = null;
+    let timeLeft = 60;
+
+    // open game
+    document.querySelectorAll('.game').forEach(g=>{
+      g.addEventListener('click', ()=>{
+        selectedGame = g.dataset.game;
+        gameTitle.textContent = selectedGame.toUpperCase();
+        screenSelect.classList.add('hidden');
+        screenGame.classList.remove('hidden');
+        resetAll();
+        startTimer();
+      })
+    })
+
+    // keypad
+    pad.addEventListener('click', (e)=>{
+      const btn = e.target.closest('.num');
+      if(!btn) return;
+      const num = btn.textContent.trim();
+      // find first empty slot (except black)
+      for(let i=0;i<4;i++){
+        if(!values[i]){ values[i]=num; updateSlots(); return; }
+      }
+      // if all filled, replace last filled
+      values[3]=num; updateSlots();
+    })
+
+    function updateSlots(){
+      for(let i=0;i<slots.length;i++){
+        slots[i].textContent = values[i] || '';
+      }
+    }
+
+    clearBtn.addEventListener('click', ()=>{
+      resetAll();
+    })
+
+    getBtn.addEventListener('click', ()=>{
+      // require at least one digit
+      const entered = values.slice(0,4).filter(Boolean).join('');
+      if(!entered){ alert('Krupya kam se kam ek number bharein'); return; }
+      // produce random BIG/SMALL result
+      const r = Math.random();
+      const outcome = r < 0.5 ? 'SMALL' : 'BIG';
+      showResult(outcome);
+    })
+
+    function showResult(outcome){
+      resultBox.classList.remove('hidden');
+      resultBox.textContent = 'Result: ' + outcome + '      (random)';
+      // simple animation: flash background briefly
+      resultBox.animate([{background:'#e4fff7'},{background:'#ffd6d6'},{background:'#e4fff7'}],{duration:900});
+    }
+
+    function resetAll(){
+      values = ['','','','', ''];
+      updateSlots();
+      resultBox.classList.add('hidden');
+      stopTimer();
+      timeLeft = 60;
+      timerEl.textContent = formatTime(timeLeft);
+    }
+
+    function startTimer(){
+      stopTimer();
+      timeLeft = 60; timerEl.textContent = formatTime(timeLeft);
+      timer = setInterval(()=>{
+        timeLeft -= 1;
+        timerEl.textContent = formatTime(timeLeft);
+        if(timeLeft <= 0){
+          stopTimer();
+          // auto-generate a random result when time ends
+          const outcome = Math.random() < 0.5 ? 'SMALL' : 'BIG';
+          showResult(outcome + ' (time up)');
+        }
+      },1000);
+    }
+    function stopTimer(){ if(timer) clearInterval(timer); timer=null; }
+    function formatTime(s){
+      const mm = String(Math.floor(s/60)).padStart(2,'0');
+      const ss = String(s%60).padStart(2,'0');
+      return mm + ':' + ss;
+    }
+
+    // back navigation on long-press of title (friendly dev helper)
+    gameTitle.addEventListener('contextmenu', (e)=>{ e.preventDefault(); screenGame.classList.add('hidden'); screenSelect.classList.remove('hidden'); stopTimer(); });
+
+    // keyboard support
+    window.addEventListener('keydown', (e)=>{
+      if(/^[0-9]$/.test(e.key)){
+        // emulate pad click
+        const ev = new Event('click');
+        const node = Array.from(document.querySelectorAll('.num')).find(n=>n.textContent.trim()===e.key);
+        if(node) node.dispatchEvent(ev);
+      }
+      if(e.key==='Enter') getBtn.click();
+      if(e.key==='Escape') clearBtn.click();
+    });
+
+  </script></body>
+    </html>
